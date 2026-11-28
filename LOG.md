@@ -127,15 +127,26 @@ Limits:
 - Built gold_hourly_summary, one row per sensor per hour (average, minimum, maximum, readings, imputed readings, spikes replaced). Totals match silver: 72 rows, 840 readings, 16 imputed, 5 spikes
 - Hours with fewer than 12 readings are the missing timestamps. The 04:00 hour for sensor A shows the missed spike (maximum 42.88), which is the trade-off of choosing both agree
 
+## 28 Nov
+- Added the missing-timestamps step in SQL: a full 5-minute grid (288 slots) crossed with the three sensors, then a left join to silver_readings. 24 missing timestamps, same as pandas (A 12, B 4, C 8), saved as silver_missing_timestamps. As in pandas, the gaps are reported, not filled
+- Reconciled the layers: bronze 855, silver 840, gold 72 rows with 840 readings, 16 imputed and 5 spikes replaced
+- Ran the whole notebook with Run all to check it can run top to bottom. Every table uses CREATE OR REPLACE and bronze uses COPY INTO, so the re-run changed no numbers
+- Packaged the notebook as a Databricks job with one notebook task. The run succeeded and the numbers did not change
+- Exported the notebook as a source file and searched it for my email and name before committing. Added a tidied copy to the databricks folder in the repo: scratch cells removed, comments added
+- Updated the README with a Databricks section
+
 ## Lessons learned (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
 - When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
 - Check each SQL step against the pandas result before moving on. Matching counts show the two versions agree
 - A fixed cut-off in a replace step (like temperature above 100) can silently do nothing. Use the flag column
+- Use CREATE OR REPLACE TABLE for pipeline tables. CREATE TABLE IF NOT EXISTS skips the cell on a re-run and keeps stale data without any error
+- COPY INTO remembers the files it already loaded, so re-running the job does not create duplicate rows. INSERT INTO would
+- Run all from the top is the real test before making a job, because clicking cells one by one can hide an order problem
+- Search an exported file for personal details (grep for "@" and my name) before committing it
 
 ## Next
-- Add the missing-timestamps step in SQL (full 5-minute grid)
-- Package the bronze, silver and gold steps as a Databricks job
-- Export the notebook with outputs cleared (they show my email), add the SQL to the repo and update the README
-- Later: Dagster, dbt, data quality tests, GitHub Actions, BigQuery and Dataform
+- Add a small star schema to gold (a fact table and dimension tables)
+- Then dbt, Dagster, data quality tests, GitHub Actions, BigQuery and Dataform
 - A couple of DataLemur SQL problems each day
+- Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)

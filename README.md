@@ -42,11 +42,30 @@ docker run --rm -v "$(pwd)/output:/output" iot-pipeline
 
 This runs the simulator, the cleaning script and the evaluation in one container and prints the results. The `-v` part shares the `output` folder with the container, so the CSV files it creates (raw, clean, missing timestamps and the spike answer key) appear on your computer.
 
+## Databricks version (bronze, silver, gold)
+
+The same cleaning logic is rebuilt in Databricks SQL (Free Edition) as a medallion pipeline. The code is in `databricks/iot_bronze_silver_gold.sql`.
+
+| Layer | Table | What it holds |
+|---|---|---|
+| Bronze | `bronze_readings` | the raw CSV exactly as loaded (855 rows) |
+| Silver | `silver_readings` | duplicates removed (840 rows) |
+| Silver | `silver_filled` | missing temperatures interpolated and flagged |
+| Silver | `silver_zscore`, `silver_spikes` | both spike detectors, a spike is where both agree |
+| Silver | `silver_clean` | spikes replaced, original value kept in `temperature_before_spike_fix` |
+| Silver | `silver_missing_timestamps` | the 5-minute slots with no reading (reported, not filled) |
+| Gold | `gold_hourly_summary` | one row per sensor per hour (72 rows) |
+
+The totals match the pandas version: 840 readings, 16 imputed values, 5 spikes replaced and 24 missing timestamps (A 12, B 4, C 8). Every table is built with `CREATE OR REPLACE` and bronze loads with `COPY INTO`, so the notebook can be re-run safely, and it runs as a Databricks job.
+
+To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/iot/raw/`, then import the SQL file as a notebook and run it.
+
 ## Files
 
 - `simulate_sensors.py` creates `raw_readings.csv` and the answer key `spike_truth.csv`
 - `clean_readings.py` cleans the data and writes `clean_readings.csv` and `missing_timestamps.csv`
 - `evaluate_spikes.py` scores the spike detection
+- `databricks/iot_bronze_silver_gold.sql` is the Databricks SQL version of the pipeline (bronze, silver, gold)
 - `LOG.md` is my study log with decisions and lessons
 - `Dockerfile` builds the image that runs the three scripts
 - `requirements.txt` lists the Python libraries (pandas and numpy)
@@ -54,4 +73,4 @@ This runs the simulator, the cleaning script and the evaluation in one container
 
 ## Status
 
-Stage 1 (raw data to clean data) is finished. Next: Databricks bronze, silver and gold tables, then dbt, Dagster and automated tests.
+Stage 1 (raw data to clean data), Docker packaging and the Databricks bronze, silver and gold pipeline (run as a job) are finished. Next: dbt, Dagster and automated data quality tests.
