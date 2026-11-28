@@ -99,3 +99,43 @@ Limits:
 - Built the image and ran the whole pipeline in a container. The output matched my Mac run exactly (840 rows, 5 spikes replaced, 24 missing timestamps, same precision and recall)
 - Added a shared folder (volume) so the container writes its CSV files to output/ on my Mac. Changed the Dockerfile to run the scripts from /output
 - Confirmed that the four CSV files appear in output/
+- Compared the container's clean_readings.csv with the one from my Mac. Same shape, same flags, temperatures equal within tolerance (biggest difference 7e-15). A plain diff showed differences only in the last digits of the decimals
+- Lesson: compare numeric files with a tolerance (np.allclose), not with a text diff
+
+
+## 21 to 24 Nov
+- Started the Databricks Academy data engineering course
+- Unity Catalog names have three parts: catalog.schema.table. A UC table is a normal table registered in Unity Catalog
+- Created tables from the same CSV in two ways: code (CREATE TABLE AS SELECT with read_files) and the upload page in Catalog Explorer. The table also has a _rescued_data column, which was all null because the file read cleanly
+- Practised INSERT, UPDATE and DELETE on a UC table, then DESCRIBE HISTORY and time travel
+- COPY INTO loads files into an existing table and remembers which files it has loaded, so a re-run loads 0 rows (idempotency)
+- Built a bronze, silver and gold pipeline and ran it as a job with two tasks, where Silver-Gold waits for Setup-Bronze
+- Lessons: course notebooks set the catalog and schema for the session, so run the setup cell at the top again in each session. A missing setup gives empty variables, so use the full catalog.schema.table name when in doubt
+
+## 25 Nov
+- Finished the Databricks Academy course. Skipped the bonus declarative pipeline lessons (the one I tried failed because the notebook variables were empty)
+- Started my own project in Databricks: created schema workspace.iot and volume workspace.iot.raw, then uploaded raw_readings.csv from my Docker output folder
+- Built bronze_readings with COPY INTO: 855 rows, 18 missing temperatures, 0 corrupt files. The first attempt failed with DELTA_FAILED_TO_MERGE_FIELDS because the CSV timestamp was read as text. Fixed by adding inferSchema (casting in the load query also works)
+- Bronze keeps the raw data as it arrived, including duplicates and missing values. Cleaning happens in silver
+- Built silver_readings: removed duplicates by (sensor_id, reading_time) with ROW_NUMBER, keeping the real value over NULL. 840 rows, 16 missing, same as pandas
+
+## 26 Nov
+- Built silver_filled: filled the missing temperatures per sensor with LAST_VALUE and FIRST_VALUE window functions (Databricks SQL has no interpolate). 0 missing, 16 imputed
+- Built silver_zscore: rolling z-score over the previous 12 readings. 8 spikes, the same rows as pandas, including the same 3 false alarms
+- Built silver_spikes: rolling median and MAD. Databricks median() does not accept ORDER BY or a frame, so I used collect_list over a frame, array_sort, then the middle element. Counts match pandas: z-score 8, MAD 10, both agree 5. This also confirmed the centred window is 6 rows before and 5 after
+- Built silver_clean: replaced the 5 spikes where both detectors agree by interpolating per sensor, and kept temperature_before_spike_fix. Replaced values match pandas
+- Built gold_hourly_summary, one row per sensor per hour (average, minimum, maximum, readings, imputed readings, spikes replaced). Totals match silver: 72 rows, 840 readings, 16 imputed, 5 spikes
+- Hours with fewer than 12 readings are the missing timestamps. The 04:00 hour for sensor A shows the missed spike (maximum 42.88), which is the trade-off of choosing both agree
+
+## Lessons learned (Databricks)
+- Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
+- When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
+- Check each SQL step against the pandas result before moving on. Matching counts show the two versions agree
+- A fixed cut-off in a replace step (like temperature above 100) can silently do nothing. Use the flag column
+
+## Next
+- Add the missing-timestamps step in SQL (full 5-minute grid)
+- Package the bronze, silver and gold steps as a Databricks job
+- Export the notebook with outputs cleared (they show my email), add the SQL to the repo and update the README
+- Later: Dagster, dbt, data quality tests, GitHub Actions, BigQuery and Dataform
+- A couple of DataLemur SQL problems each day
