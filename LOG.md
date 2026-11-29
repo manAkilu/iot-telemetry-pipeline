@@ -142,6 +142,13 @@ Limits:
 - Built fact_readings (840 rows) from silver_clean. Checks: 840 distinct sensor and time pairs (the grain holds), 16 imputed, 5 spikes replaced, 0 rows without a match in either dimension
 - Wrote a star query for the average temperature per location per hour (72 rows). Boiler room at hour 4 gave 28.9, the same as sensor A at 04:00 in gold_hourly_summary
 - Added the star schema to the SQL file in the repo and updated the README
+- Re-ran the Databricks job after adding the star schema. It succeeded and the star check still gave 840 / 840 / 16 / 5 / 0
+- Installed dbt with the DuckDB adapter (dbt Core 1.12, Python 3.13 worked). Chose DuckDB because it needs no account or token
+- Built the dbt project in dbt_iot: bronze, silver_readings, silver_filled, silver_zscore, silver_spikes, silver_clean, silver_missing_timestamps, gold_hourly_summary, dim_time and fact_readings, plus dim_sensor as a seed. Every model matched Databricks (840 / 16 / 8 / 10 / 5 / 24 / 72 and max temperature 43.1 to 42.9). DuckDB's median() accepts a window frame, so no collect_list workaround was needed
+- Added descriptions and 12 tests (not_null, unique, relationships). All pass
+- Proved the tests work: a copy of the raw file with a row from an unknown sensor made the relationships test fail (Got 1 result). Rebuilt from the real file afterwards
+- Noticed that dbt build had already written the bad row to the tables before the test failed, so the error is loud but late
+- Made the raw file path a dbt variable instead of a fixed path
 
 ## Lessons learned (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
@@ -157,9 +164,18 @@ Limits:
 - Descriptions go in dimension tables, so renaming a location is a one-table change and the fact table stays the same
 - Invented sample data needs a clear label (a table comment and a README note), and its values should fit the story
 
+## Lessons learned (dbt)
+- ref() makes dbt build the models in dependency order and draws the lineage graph for free
+- A seed is a small CSV in the repo that dbt loads as a table. Good for small fixed reference data
+- A test suite that has never failed proves nothing. Break a copy of the data on purpose and check that the right test fails
+- dbt build runs a model and then its tests, so a failing test does not stop the bad rows from being written. Test the raw data first, or publish only after the tests pass
+- Only the checks I write are tested. The bad row also reached the gold table, where nothing checked it
+- Pasting comment lines into the zsh terminal gives harmless "command not found: #" errors
+
 ## Next
-- Re-run the Databricks job once to confirm the star tables rebuild
-- dbt: move silver and gold into dbt models
-- Then Dagster, data quality tests, GitHub Actions, BigQuery and Dataform
+- Dagster: one graph from ingestion to gold (Week 7)
+- GitHub Actions: run dbt build on every pull request (Week 8)
+- More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks
+- BigQuery and Dataform (Week 9)
 - A couple of DataLemur SQL problems each day
 - Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)

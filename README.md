@@ -67,6 +67,28 @@ The totals match the pandas version: 840 readings, 16 imputed values, 5 spikes r
 
 To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/iot/raw/`, then import the SQL file as a notebook and run it.
 
+## dbt version (DuckDB)
+
+The same pipeline is also built as dbt models on DuckDB, in `dbt_iot/`: 10 models, 1 seed (`dim_sensor`) and 12 tests. The numbers match the pandas and Databricks versions (840 rows, 16 imputed, 5 spikes replaced, 24 missing timestamps, 72 hourly rows).
+
+```
+pip install dbt-duckdb
+cd dbt_iot
+dbt build --profiles-dir .
+```
+
+`bronze_readings` reads `output/raw_readings.csv`, so run the simulator or the Docker image first. The file path is a dbt variable (`raw_path`), so another file can be tested.
+
+**Tests:** `not_null`, `unique` and `relationships` checks, for example every fact row must match a row in `dim_sensor` and `dim_time`. To see the tests catch a bad batch, add a row from an unknown sensor to a copy of the raw file and build from it:
+
+```
+dbt build --profiles-dir . --vars '{raw_path: ../output/bad_readings.csv}'
+```
+
+The `relationships` test fails. **Limit:** `dbt build` reports the error, but the models have already been written by then. A production setup would test the raw data first or publish only after the tests pass.
+
+`dim_sensor` is a seed (a small CSV), and its locations and sensor types are simulated.
+
 ## Files
 
 - `simulate_sensors.py` creates `raw_readings.csv` and the answer key `spike_truth.csv`
@@ -77,7 +99,8 @@ To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/
 - `Dockerfile` builds the image that runs the three scripts
 - `requirements.txt` lists the Python libraries (pandas and numpy)
 - `.dockerignore` keeps local files out of the image
+- `dbt_iot/` is the dbt project on DuckDB (models, seed, tests)
 
 ## Status
 
-Stage 1 (raw data to clean data), Docker packaging and the Databricks bronze, silver and gold pipeline (run as a job) with a star schema are finished. Next: dbt, Dagster and automated data quality tests.
+Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job) and the same pipeline in dbt with tests are finished. Next: Dagster, then GitHub Actions to run the dbt tests on every pull request.
