@@ -1,0 +1,9 @@
+# Connection settings: dbt will build everything in a local DuckDB file.
+# No password or token, so this file is safe to commit.
+iot:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: iot.duckdb
+      threads: 1

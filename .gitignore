@@ -8,3 +8,8 @@ spike_truth.csv
 clean_readings.csv
 missing_timestamps.csv
 output/
+# dbt
+*.duckdb
+dbt_iot/target/
+dbt_iot/logs/
+dbt_iot/.user.yml
