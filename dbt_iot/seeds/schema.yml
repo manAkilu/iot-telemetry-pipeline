@@ -1,0 +1,10 @@
+version: 2
+
+seeds:
+  - name: dim_sensor
+    description: "Star schema dimension: one row per sensor. The location and sensor_type values are simulated, invented for this project."
+    columns:
+      - name: sensor_id
+        tests:
+          - not_null
+          - unique

@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: bronze_readings
+    description: "Raw sensor readings exactly as they arrived, including duplicates and missing values."
+
+  - name: silver_readings
+    description: "Duplicates removed: one row per sensor and time, keeping the real value over a missing one."
+
+  - name: silver_filled
+    description: "Missing temperatures filled by linear interpolation per sensor. temperature_imputed marks the filled values."
+
+  - name: silver_zscore
+    description: "Spike detector 1: rolling z-score over the previous 12 readings, flagged when the absolute z is above 4.0."
+
+  - name: silver_spikes
+    description: "Spike detector 2 (median and MAD) plus the decision. is_spike is true only when both detectors agree."
+
+  - name: silver_clean
+    description: "Spikes replaced by interpolation. The original value is kept in temperature_before_spike_fix."
+    columns:
+      - name: temperature
+        description: "Cleaned temperature, never empty."
+        tests:
+          - not_null
+
+  - name: silver_missing_timestamps
+    description: "Every 5-minute slot where a sensor has no reading. Reported, not filled."
+
+  - name: gold_hourly_summary
+    description: "One row per sensor per hour: readings, average, minimum, maximum, imputed readings and spikes replaced."
+    columns:
+      - name: sensor_id
+        tests:
+          - not_null
+      - name: reading_hour
+        tests:
+          - not_null
+
+  - name: fact_readings
+    description: "Star schema fact table. Grain: one row per sensor per 5-minute reading."
+    columns:
+      - name: sensor_id
+        description: "Points to dim_sensor."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sensor')
+                field: sensor_id
+      - name: reading_time
+        description: "Points to dim_time."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time')
+                field: reading_time
+      - name: temperature
+        tests:
+          - not_null
+
+  - name: dim_time
+    description: "Star schema dimension: one row per 5-minute slot, including slots where a sensor sent nothing."
+    columns:
+      - name: reading_time
+        tests:
+          - not_null
+          - unique
