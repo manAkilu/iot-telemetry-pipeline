@@ -1,0 +1,4 @@
+sensor_id,location,sensor_type
+A,Boiler room,temperature
+B,Warehouse,temperature
+C,Workshop,temperature
