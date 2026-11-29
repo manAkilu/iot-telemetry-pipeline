@@ -8,7 +8,8 @@
 -- Layers
 --   bronze: raw rows exactly as loaded (855 rows)
 --   silver: cleaned rows (deduplicated, gaps filled, spikes replaced)
---   gold:   hourly summary per sensor
+--   gold:   hourly summary per sensor, plus a star schema
+--           (fact_readings, dim_sensor, dim_time)
 --
 -- Every table is built with CREATE OR REPLACE TABLE, so the whole notebook
 -- is safe to re-run (this is what lets it run as a Databricks job).
@@ -269,6 +270,60 @@ GROUP BY sensor_id, date_trunc('hour', reading_time);
 
 -- COMMAND ----------
 
+-- ===== GOLD: star schema =====
+-- Grain: one row per sensor per 5-minute reading (fact_readings).
+-- The fact table holds measurements and flags. The dimension tables describe
+-- the sensor and the time slot. Keys: sensor_id and reading_time.
+
+-- COMMAND ----------
+
+-- Dimension: one row per sensor.
+-- location and sensor_type are SIMULATED (invented for this project).
+CREATE OR REPLACE TABLE workspace.iot.dim_sensor
+COMMENT 'Sensor details. location and sensor_type are simulated, invented for this project.'
+AS
+SELECT * FROM VALUES
+  ('A', 'Boiler room', 'temperature'),
+  ('B', 'Warehouse',   'temperature'),
+  ('C', 'Workshop',    'temperature')
+AS t(sensor_id, location, sensor_type);
+
+-- COMMAND ----------
+
+-- Dimension: one row per 5-minute slot (288 rows).
+-- Built from the full grid, so it includes slots where a sensor sent nothing.
+CREATE OR REPLACE TABLE workspace.iot.dim_time
+COMMENT 'One row per 5-minute slot between the first and last reading.'
+AS
+WITH bounds AS (
+  SELECT MIN(reading_time) AS start_time, MAX(reading_time) AS end_time
+  FROM workspace.iot.silver_readings
+)
+SELECT
+  grid_time                AS reading_time,
+  CAST(grid_time AS DATE)  AS reading_date,
+  hour(grid_time)          AS hour_of_day,
+  minute(grid_time)        AS minute_of_hour
+FROM bounds
+LATERAL VIEW explode(sequence(start_time, end_time, INTERVAL 5 MINUTES)) g AS grid_time;
+
+-- COMMAND ----------
+
+-- Fact: one row per sensor per reading (840 rows), straight from silver_clean.
+CREATE OR REPLACE TABLE workspace.iot.fact_readings
+COMMENT 'Grain: one row per sensor per 5-minute reading, after cleaning.'
+AS
+SELECT
+  sensor_id,
+  reading_time,
+  temperature,
+  temperature_before_spike_fix,
+  temperature_imputed AS is_imputed,
+  is_spike            AS is_spike_replaced
+FROM workspace.iot.silver_clean;
+
+-- COMMAND ----------
+
 -- ===== CHECKS: reconcile the layers =====
 
 -- Bronze should still be 855 after a re-run (COPY INTO skips loaded files).
@@ -292,3 +347,32 @@ SELECT sensor_id, COUNT(*) AS missing_timestamps
 FROM workspace.iot.silver_missing_timestamps
 GROUP BY sensor_id
 ORDER BY sensor_id;
+
+-- COMMAND ----------
+
+-- Star schema checks. Expected: 840 / 840 / 16 / 5 / 0.
+-- distinct_grain = fact_rows means the grain holds (no duplicate sensor and time).
+-- orphan_rows = 0 means every fact row matches both dimensions.
+SELECT
+  COUNT(*)                                             AS fact_rows,
+  COUNT(DISTINCT f.sensor_id, f.reading_time)          AS distinct_grain,
+  SUM(CASE WHEN f.is_imputed THEN 1 ELSE 0 END)        AS imputed,
+  SUM(CASE WHEN f.is_spike_replaced THEN 1 ELSE 0 END) AS spikes,
+  SUM(CASE WHEN d.sensor_id IS NULL OR t.reading_time IS NULL THEN 1 ELSE 0 END) AS orphan_rows
+FROM workspace.iot.fact_readings f
+LEFT JOIN workspace.iot.dim_sensor d ON f.sensor_id = d.sensor_id
+LEFT JOIN workspace.iot.dim_time   t ON f.reading_time = t.reading_time;
+
+-- COMMAND ----------
+
+-- Example star query: average temperature per location per hour (72 rows).
+SELECT
+  d.location,
+  t.hour_of_day,
+  COUNT(*)                     AS readings,
+  ROUND(AVG(f.temperature), 2) AS avg_temperature
+FROM workspace.iot.fact_readings f
+JOIN workspace.iot.dim_sensor d ON f.sensor_id    = d.sensor_id
+JOIN workspace.iot.dim_time   t ON f.reading_time = t.reading_time
+GROUP BY d.location, t.hour_of_day
+ORDER BY d.location, t.hour_of_day;

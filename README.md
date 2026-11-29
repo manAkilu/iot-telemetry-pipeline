@@ -42,9 +42,9 @@ docker run --rm -v "$(pwd)/output:/output" iot-pipeline
 
 This runs the simulator, the cleaning script and the evaluation in one container and prints the results. The `-v` part shares the `output` folder with the container, so the CSV files it creates (raw, clean, missing timestamps and the spike answer key) appear on your computer.
 
-## Databricks version (bronze, silver, gold)
+## Databricks version (bronze, silver, gold, star schema)
 
-The same cleaning logic is rebuilt in Databricks SQL (Free Edition) as a medallion pipeline. The code is in `databricks/iot_bronze_silver_gold.sql`.
+The same cleaning logic is rebuilt in Databricks SQL (Free Edition) as a medallion pipeline, with a small star schema on top. The code is in `databricks/iot_bronze_silver_gold.sql`.
 
 | Layer | Table | What it holds |
 |---|---|---|
@@ -55,8 +55,15 @@ The same cleaning logic is rebuilt in Databricks SQL (Free Edition) as a medalli
 | Silver | `silver_clean` | spikes replaced, original value kept in `temperature_before_spike_fix` |
 | Silver | `silver_missing_timestamps` | the 5-minute slots with no reading (reported, not filled) |
 | Gold | `gold_hourly_summary` | one row per sensor per hour (72 rows) |
+| Gold (star) | `fact_readings` | one row per sensor per 5-minute reading (840 rows): temperature and flags |
+| Gold (star) | `dim_sensor` | one row per sensor: location and type |
+| Gold (star) | `dim_time` | one row per 5-minute slot (288 rows): date, hour, minute |
 
 The totals match the pandas version: 840 readings, 16 imputed values, 5 spikes replaced and 24 missing timestamps (A 12, B 4, C 8). Every table is built with `CREATE OR REPLACE` and bronze loads with `COPY INTO`, so the notebook can be re-run safely, and it runs as a Databricks job.
+
+**Star schema.** The grain of `fact_readings` is one row per sensor per reading. It points to the two dimensions with `sensor_id` and `reading_time`. Checks confirm that no sensor and time pair appears twice and that every fact row matches both dimensions. The hourly gold table and the star give the same averages.
+
+**Simulated data:** the sensor locations and types in `dim_sensor` (Boiler room, Warehouse, Workshop) are invented for this project. The simulator does not create them, and all three sensors behave alike.
 
 To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/iot/raw/`, then import the SQL file as a notebook and run it.
 
@@ -73,4 +80,4 @@ To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/
 
 ## Status
 
-Stage 1 (raw data to clean data), Docker packaging and the Databricks bronze, silver and gold pipeline (run as a job) are finished. Next: dbt, Dagster and automated data quality tests.
+Stage 1 (raw data to clean data), Docker packaging and the Databricks bronze, silver and gold pipeline (run as a job) with a star schema are finished. Next: dbt, Dagster and automated data quality tests.

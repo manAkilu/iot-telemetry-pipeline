@@ -135,6 +135,14 @@ Limits:
 - Exported the notebook as a source file and searched it for my email and name before committing. Added a tidied copy to the databricks folder in the repo: scratch cells removed, comments added
 - Updated the README with a Databricks section
 
+## 29 Nov
+- Designed a small star schema on paper first. Grain: one row per sensor per 5-minute reading, because a summary can always be made from detail but not the other way round
+- Built dim_sensor (3 rows) with simulated locations and types, and a table comment that says they are invented. Renamed one sensor from Cold storage to Workshop, because its temperatures were nowhere near cold
+- Built dim_time (288 rows) from the full 5-minute grid, so it also has the slots where a sensor sent nothing
+- Built fact_readings (840 rows) from silver_clean. Checks: 840 distinct sensor and time pairs (the grain holds), 16 imputed, 5 spikes replaced, 0 rows without a match in either dimension
+- Wrote a star query for the average temperature per location per hour (72 rows). Boiler room at hour 4 gave 28.9, the same as sensor A at 04:00 in gold_hourly_summary
+- Added the star schema to the SQL file in the repo and updated the README
+
 ## Lessons learned (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
 - When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
@@ -144,9 +152,14 @@ Limits:
 - COPY INTO remembers the files it already loaded, so re-running the job does not create duplicate rows. INSERT INTO would
 - Run all from the top is the real test before making a job, because clicking cells one by one can hide an order problem
 - Search an exported file for personal details (grep for "@" and my name) before committing it
+- Decide the grain first in a star schema: what one row of the fact table means. Then test it (distinct sensor and time pairs must equal the row count)
+- A plain join silently drops rows with no match, so compare the joined row count with the expected one
+- Descriptions go in dimension tables, so renaming a location is a one-table change and the fact table stays the same
+- Invented sample data needs a clear label (a table comment and a README note), and its values should fit the story
 
 ## Next
-- Add a small star schema to gold (a fact table and dimension tables)
-- Then dbt, Dagster, data quality tests, GitHub Actions, BigQuery and Dataform
+- Re-run the Databricks job once to confirm the star tables rebuild
+- dbt: move silver and gold into dbt models
+- Then Dagster, data quality tests, GitHub Actions, BigQuery and Dataform
 - A couple of DataLemur SQL problems each day
 - Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)
