@@ -101,6 +101,14 @@ Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (
 
 **Limits:** without a `DAGSTER_HOME` folder, Dagster keeps its run history in a temporary folder that is deleted when it stops. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
 
+## Continuous integration (GitHub Actions)
+
+On every push to `main` and every pull request, GitHub runs `.github/workflows/dbt.yml` on a clean machine: it installs the packages, generates the raw data with the simulator and runs `dbt build` with all 12 tests. A run takes about 40 seconds.
+
+I checked that it catches a bad change: a pull request that removed sensor C from the `dim_sensor` seed made the `relationships` test fail and the check turned red.
+
+**Limits:** GitHub shows the failure but still lets a red pull request be merged, unless branch protection requires the check, which is not switched on yet. The workflow tests the dbt project only, not the Databricks SQL or the Dagster code.
+
 ## Files
 
 - `simulate_sensors.py` creates `raw_readings.csv` and the answer key `spike_truth.csv`
@@ -114,7 +122,8 @@ Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (
 - `dbt_iot/` is the dbt project on DuckDB (models, seed, tests)
 - `dagster_pipeline.py` is the Dagster asset graph (simulator and dbt project)
 - `requirements-orchestration.txt` lists the package versions used for dbt and Dagster
+- `.github/workflows/dbt.yml` runs the simulator and `dbt build` on every push and pull request
 
 ## Status
 
-Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job), the same pipeline in dbt with tests, and a Dagster graph from the simulator to gold are finished. Next: GitHub Actions to run the dbt tests on every pull request, then more data quality checks.
+Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job), the same pipeline in dbt with tests, a Dagster graph from the simulator to gold, and GitHub Actions that run the dbt tests on every pull request are finished. Next: more data quality checks and a BigQuery and Dataform version of the gold layer.

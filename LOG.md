@@ -158,6 +158,12 @@ Limits:
 - One Materialize all ran the simulator and then dbt build: 12 assets, 12 checks, all passing, 11 seconds
 - Saved the package versions in requirements-orchestration.txt
 
+## 30 Nov (GitHub Actions)
+- Added a GitHub Actions workflow that installs the packages, runs the simulator and runs dbt build with the 12 tests. The first run passed in 41 seconds. GitHub showed a warning that the checkout and setup-python actions run on a Node.js version that is being retired. It is harmless for now
+- Proved that CI catches a bad change: made a branch, removed sensor C from the dim_sensor seed and opened pull request #1. The check failed after 27 seconds on the relationships test
+- The merge button stayed enabled, so a red check does not block merging unless branch protection requires it
+- Closed the pull request without merging, deleted the branch and went back to main. Practised branches, commits and pull requests for the first time
+
 ## Lessons learned (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
 - When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
@@ -189,11 +195,19 @@ Limits:
 - When pip reports a dependency clash, read which packages disagree. Check that both tools still work after the fix, and pin the versions in a file
 - A row count alone does not prove a file was rewritten. Check the timestamp too
 
+## Lessons learned (CI)
+- CI runs the project on a clean machine, so a green check shows it works from scratch and not only on my Mac
+- A check that has never failed proves little. Open a pull request with a deliberate mistake and watch it turn red
+- A red check does not block merging by default. Branch protection has to require it
+- git checkout -b makes a branch and carries uncommitted changes along, so commit only the files I name
+- On macOS, sed needs -i '' to edit a file in place
+
 ## Next
-- GitHub Actions: run dbt build on every pull request (Week 8)
+- Turn on branch protection so a pull request must pass the dbt build check before merging
+- Update the GitHub action versions (Node.js warning)
 - More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
 - Keep the Dagster run history with DAGSTER_HOME and add a schedule
-- Clean up the repo (explore.py and hello.py are scratch files), then start applying at the end of Week 8
+- Clean up the repo (explore.py and hello.py are scratch files), tidy the README, then start applying (end of Week 8)
 - BigQuery and Dataform (Week 9)
 - A couple of DataLemur SQL problems each day
 - Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)
