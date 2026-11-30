@@ -1,0 +1,31 @@
+name: dbt build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install packages
+        run: pip install -r requirements.txt dbt-core==1.12.7 dbt-duckdb==1.11.1
+
+      - name: Generate the raw data
+        run: |
+          mkdir -p output
+          cd output
+          python ../simulate_sensors.py
+
+      - name: Build and test with dbt
+        working-directory: dbt_iot
+        run: dbt build --profiles-dir .
