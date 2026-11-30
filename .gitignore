@@ -13,3 +13,4 @@ output/
 dbt_iot/target/
 dbt_iot/logs/
 dbt_iot/.user.yml
+.tmp_dagster_home_*
