@@ -89,6 +89,18 @@ The `relationships` test fails. **Limit:** `dbt build` reports the error, but th
 
 `dim_sensor` is a seed (a small CSV), and its locations and sensor types are simulated.
 
+## Dagster pipeline
+
+`dagster_pipeline.py` puts the whole project in one Dagster asset graph: the simulator (`raw_readings`) feeds the dbt project, so the graph runs from raw data to the gold tables. The dbt models and seed become Dagster assets, and the 12 dbt tests become asset checks.
+
+```
+dagster dev -f dagster_pipeline.py
+```
+
+Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 12 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
+
+**Limits:** without a `DAGSTER_HOME` folder, Dagster keeps its run history in a temporary folder that is deleted when it stops. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
+
 ## Files
 
 - `simulate_sensors.py` creates `raw_readings.csv` and the answer key `spike_truth.csv`
@@ -100,7 +112,9 @@ The `relationships` test fails. **Limit:** `dbt build` reports the error, but th
 - `requirements.txt` lists the Python libraries (pandas and numpy)
 - `.dockerignore` keeps local files out of the image
 - `dbt_iot/` is the dbt project on DuckDB (models, seed, tests)
+- `dagster_pipeline.py` is the Dagster asset graph (simulator and dbt project)
+- `requirements-orchestration.txt` lists the package versions used for dbt and Dagster
 
 ## Status
 
-Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job) and the same pipeline in dbt with tests are finished. Next: Dagster, then GitHub Actions to run the dbt tests on every pull request.
+Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job), the same pipeline in dbt with tests, and a Dagster graph from the simulator to gold are finished. Next: GitHub Actions to run the dbt tests on every pull request, then more data quality checks.

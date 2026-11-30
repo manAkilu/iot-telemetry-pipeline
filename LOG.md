@@ -150,6 +150,14 @@ Limits:
 - Noticed that dbt build had already written the bad row to the tables before the test failed, so the error is loud but late
 - Made the raw file path a dbt variable instead of a fixed path
 
+## 29 to 30 Nov (Dagster)
+- Installed Dagster 1.13 next to dbt in the same .venv. The install pulled in a newer protobuf than dbt allows, so pip reported a clash. Fixed it by pinning protobuf below 7 and an older grpcio-health-checking. dbt build still passed 23 and Dagster still imported
+- Built the first Dagster asset, raw_readings, which runs the simulator from the output folder like the Docker image does. Checked that the file was really rewritten by its timestamp, not only by the row count
+- Added the dbt project with dagster-dbt: every model and seed became an asset and the 12 tests became asset checks
+- Linked raw_readings to bronze_readings with a custom translator, because the bronze model reads the CSV directly and Dagster could not see that dependency. The first attempt left out the dbt resource in the definitions and failed to load. I replaced the whole file to fix it
+- One Materialize all ran the simulator and then dbt build: 12 assets, 12 checks, all passing, 11 seconds
+- Saved the package versions in requirements-orchestration.txt
+
 ## Lessons learned (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
 - When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
@@ -164,6 +172,7 @@ Limits:
 - Descriptions go in dimension tables, so renaming a location is a one-table change and the fact table stays the same
 - Invented sample data needs a clear label (a table comment and a README note), and its values should fit the story
 
+
 ## Lessons learned (dbt)
 - ref() makes dbt build the models in dependency order and draws the lineage graph for free
 - A seed is a small CSV in the repo that dbt loads as a table. Good for small fixed reference data
@@ -172,10 +181,19 @@ Limits:
 - Only the checks I write are tested. The bad row also reached the gold table, where nothing checked it
 - Pasting comment lines into the zsh terminal gives harmless "command not found: #" errors
 
+## Lessons learned (Dagster)
+- An asset is a thing the pipeline produces. Dagster shows the assets as a graph, runs them on demand and keeps a run history
+- Dagster only knows the dependencies it can see. If a model reads a file directly, the link to the asset that makes the file has to be declared
+- Without a DAGSTER_HOME folder the run history is temporary and is deleted when Dagster stops
+- The asset list can show stale status for a moment after a run. Reload the page before assuming something failed
+- When pip reports a dependency clash, read which packages disagree. Check that both tools still work after the fix, and pin the versions in a file
+- A row count alone does not prove a file was rewritten. Check the timestamp too
+
 ## Next
-- Dagster: one graph from ingestion to gold (Week 7)
 - GitHub Actions: run dbt build on every pull request (Week 8)
-- More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks
+- More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
+- Keep the Dagster run history with DAGSTER_HOME and add a schedule
+- Clean up the repo (explore.py and hello.py are scratch files), then start applying at the end of Week 8
 - BigQuery and Dataform (Week 9)
 - A couple of DataLemur SQL problems each day
 - Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)
