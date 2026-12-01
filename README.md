@@ -77,7 +77,9 @@ cd dbt_iot
 dbt build --profiles-dir .
 ```
 
-`bronze_readings` reads `output/raw_readings.csv`, so run the simulator or the Docker image first. The file path is a dbt variable (`raw_path`), so another file can be tested.
+`bronze_readings` reads every daily file in `output/` (`raw_readings.csv`, `raw_readings_2026-11-14.csv`, ...), so run the simulator or the Docker image first. `python simulate_sensors.py --days 4` creates four daily files. The file path is a dbt variable (`raw_path`), so another file can be tested.
+
+**Incremental loading:** `bronze_readings` is an incremental model. Each row keeps its `source_file`, and a file that is already in the table is never loaded again, so a new daily file only adds its own rows. A second run adds nothing, and a fourth day adds exactly that day's 855 rows (3 files = 2565 rows, 4 files = 3420). `dbt run --select bronze_readings --full-refresh` rebuilds the table from scratch. **Limit:** silver and gold are still rebuilt in full on every run. Making the spike detection incremental would need a few earlier readings as context for each new day, and a full rebuild is cheap at this size.
 
 **Tests:** `not_null`, `unique` and `relationships` checks, for example every fact row must match a row in `dim_sensor` and `dim_time`. To see the tests catch a bad batch, add a row from an unknown sensor to a copy of the raw file and build from it:
 

@@ -164,7 +164,8 @@ Limits:
 - The merge button stayed enabled, so a red check does not block merging unless branch protection requires it
 - Closed the pull request without merging, deleted the branch and went back to main. Practised branches, commits and pull requests for the first time
 
-## Lessons learned (Databricks)
+## Lessons learned 
+## (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
 - When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
 - Check each SQL step against the pandas result before moving on. Matching counts show the two versions agree
@@ -179,7 +180,7 @@ Limits:
 - Invented sample data needs a clear label (a table comment and a README note), and its values should fit the story
 
 
-## Lessons learned (dbt)
+## (dbt)
 - ref() makes dbt build the models in dependency order and draws the lineage graph for free
 - A seed is a small CSV in the repo that dbt loads as a table. Good for small fixed reference data
 - A test suite that has never failed proves nothing. Break a copy of the data on purpose and check that the right test fails
@@ -187,7 +188,7 @@ Limits:
 - Only the checks I write are tested. The bad row also reached the gold table, where nothing checked it
 - Pasting comment lines into the zsh terminal gives harmless "command not found: #" errors
 
-## Lessons learned (Dagster)
+## (Dagster)
 - An asset is a thing the pipeline produces. Dagster shows the assets as a graph, runs them on demand and keeps a run history
 - Dagster only knows the dependencies it can see. If a model reads a file directly, the link to the asset that makes the file has to be declared
 - Without a DAGSTER_HOME folder the run history is temporary and is deleted when Dagster stops
@@ -195,12 +196,21 @@ Limits:
 - When pip reports a dependency clash, read which packages disagree. Check that both tools still work after the fix, and pin the versions in a file
 - A row count alone does not prove a file was rewritten. Check the timestamp too
 
-## Lessons learned (CI)
+## (CI)
 - CI runs the project on a clean machine, so a green check shows it works from scratch and not only on my Mac
 - A check that has never failed proves little. Open a pull request with a deliberate mistake and watch it turn red
 - A red check does not block merging by default. Branch protection has to require it
 - git checkout -b makes a branch and carries uncommitted changes along, so commit only the files I name
 - On macOS, sed needs -i '' to edit a file in place
+
+## (incremental loading)
+- An incremental model builds the table on the first run and afterwards only adds new rows. is_incremental() is how the model knows which case it is in, and --full-refresh forces a rebuild
+- Test both halves: a second run with nothing new must add nothing, and a new file must add only its own rows
+- When changing a data generator, the old output must stay byte-for-byte identical (cmp prints nothing when two files match)
+- A generator that draws a new base value every day makes sensors jump at midnight. Draw it once and reuse it
+- Check which folder the terminal is in before running a script that writes files. A swallowed prompt left test files in the project
+- Passing tests do not prove the numbers are right. 4 days should have 3456 readings, the fact table has 3358, and the 98 missing timestamps match
+- Make the big raw layer incremental and rebuild the smaller layers, unless a model needs earlier rows as context (rolling windows), which makes incremental harder
 
 ## Next
 - Turn on branch protection so a pull request must pass the dbt build check before merging
