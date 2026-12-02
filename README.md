@@ -93,15 +93,15 @@ The `accepted_values` test on the bronze `sensor_id` fails, and dbt skips every 
 
 ## Dagster pipeline
 
-`dagster_pipeline.py` puts the whole project in one Dagster asset graph: the simulator (`raw_readings`) feeds the dbt project, so the graph runs from raw data to the gold tables. The dbt models and seed become Dagster assets, and the 12 dbt tests become asset checks.
+`dagster_pipeline.py` puts the whole project in one Dagster asset graph: the simulator (`raw_readings`) feeds the dbt project, so the graph runs from raw data to the gold tables. The dbt models and seed become Dagster assets, and the 17 dbt tests become asset checks.
 
 ```
 dagster dev -f dagster_pipeline.py
 ```
 
-Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 12 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
+Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 17 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
 
-**Limits:** without a `DAGSTER_HOME` folder, Dagster keeps its run history in a temporary folder that is deleted when it stops. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
+**Limits:** Dagster keeps its run history in a temporary folder that is deleted when it stops, unless `DAGSTER_HOME` points to a folder: run `mkdir -p ~/dagster_home` and `export DAGSTER_HOME=~/dagster_home` before `dagster dev`, and the history survives restarts.. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
 
 ## Continuous integration (GitHub Actions)
 
