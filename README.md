@@ -13,7 +13,7 @@ simulator (daily CSV files)
   -> gold: hourly summary and a star schema (fact_readings, dim_sensor, dim_time)
 ```
 
-Quality is checked with 19 dbt tests including checks for plausible temperatures and expected file sizes, which run on every pull request in GitHub Actions. A failing test on the bronze layer stops the bad rows before silver and gold are built. Dagster shows the whole flow as one asset graph.
+Quality is checked with 19 dbt tests, including checks for plausible temperatures and expected file sizes, which run on every pull request in GitHub Actions. A failing test on the bronze layer stops the bad rows before silver and gold are built. Dagster shows the whole flow as one asset graph.
 
 ## What it does
 
@@ -112,7 +112,7 @@ The `accepted_values` test on the bronze `sensor_id` fails, and dbt skips every 
 dagster dev -f dagster_pipeline.py
 ```
 
-Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 17 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
+Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 19 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
 
 **Limits:** Dagster keeps its run history in a temporary folder that is deleted when it stops, unless `DAGSTER_HOME` points to a folder: run `mkdir -p ~/dagster_home` and `export DAGSTER_HOME=~/dagster_home` before `dagster dev`, and the history survives restarts.. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
 
