@@ -184,7 +184,8 @@ Limits:
 - ref() makes dbt build the models in dependency order and draws the lineage graph for free
 - A seed is a small CSV in the repo that dbt loads as a table. Good for small fixed reference data
 - A test suite that has never failed proves nothing. Break a copy of the data on purpose and check that the right test fails
-- dbt build runs a model and then its tests, so a failing test does not stop the bad rows from being written. Test the raw data first, or publish only after the tests pass
+- dbt build runs a model and then its tests, and skips every model after a failed test. Tests on the bronze layer therefore stop bad rows from reaching silver and gold, but only for problems the tests describe
+- An incremental model keeps its data between runs, so a demo with a bad file needs --full-refresh. Otherwise the bad rows stay in the table
 - Only the checks I write are tested. The bad row also reached the gold table, where nothing checked it
 - Pasting comment lines into the zsh terminal gives harmless "command not found: #" errors
 

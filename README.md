@@ -69,7 +69,7 @@ To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/
 
 ## dbt version (DuckDB)
 
-The same pipeline is also built as dbt models on DuckDB, in `dbt_iot/`: 10 models, 1 seed (`dim_sensor`) and 12 tests. The numbers match the pandas and Databricks versions (840 rows, 16 imputed, 5 spikes replaced, 24 missing timestamps, 72 hourly rows).
+The same pipeline is also built as dbt models on DuckDB, in `dbt_iot/`: 10 models, 1 seed (`dim_sensor`) and 17 tests. The numbers match the pandas and Databricks versions (840 rows, 16 imputed, 5 spikes replaced, 24 missing timestamps, 72 hourly rows).
 
 ```
 pip install dbt-duckdb
@@ -84,10 +84,10 @@ dbt build --profiles-dir .
 **Tests:** `not_null`, `unique` and `relationships` checks, for example every fact row must match a row in `dim_sensor` and `dim_time`. To see the tests catch a bad batch, add a row from an unknown sensor to a copy of the raw file and build from it:
 
 ```
-dbt build --profiles-dir . --vars '{raw_path: ../output/bad_readings.csv}'
+dbt build --full-refresh --profiles-dir . --vars '{raw_path: ../output/bad_readings.csv}'
 ```
 
-The `relationships` test fails. **Limit:** `dbt build` reports the error, but the models have already been written by then. A production setup would test the raw data first or publish only after the tests pass.
+The `accepted_values` test on the bronze `sensor_id` fails, and dbt skips every model after it (20 of 28 nodes), so the bad rows never reach silver, fact or gold, which keep their last good version. Bronze itself keeps what arrived. `--full-refresh` is needed because bronze is incremental: without it the bad file's rows would be appended to the real table. Rebuild normally afterwards with `dbt build --full-refresh --profiles-dir .`. **Limit:** this only stops problems the tests describe, and a bad file stays in bronze until it is removed and bronze is rebuilt.
 
 `dim_sensor` is a seed (a small CSV), and its locations and sensor types are simulated.
 
@@ -105,7 +105,7 @@ Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (
 
 ## Continuous integration (GitHub Actions)
 
-On every push to `main` and every pull request, GitHub runs `.github/workflows/dbt.yml` on a clean machine: it installs the packages, generates the raw data with the simulator and runs `dbt build` with all 12 tests. A run takes about 40 seconds.
+On every push to `main` and every pull request, GitHub runs `.github/workflows/dbt.yml` on a clean machine: it installs the packages, generates the raw data with the simulator and runs `dbt build` with all 17 tests. A run takes about 40 seconds.
 
 I checked that it catches a bad change: a pull request that removed sensor C from the `dim_sensor` seed made the `relationships` test fail and the check turned red.
 
