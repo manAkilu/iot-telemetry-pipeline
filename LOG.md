@@ -201,6 +201,7 @@ Limits:
 - CI runs the project on a clean machine, so a green check shows it works from scratch and not only on my Mac
 - A check that has never failed proves little. Open a pull request with a deliberate mistake and watch it turn red
 - A red check does not block merging by default. Branch protection has to require it
+- Branch protection makes the check mandatory: nothing reaches main except through a pull request whose dbt-build check has passed
 - git checkout -b makes a branch and carries uncommitted changes along, so commit only the files I name
 - On macOS, sed needs -i '' to edit a file in place
 
@@ -214,7 +215,6 @@ Limits:
 - Make the big raw layer incremental and rebuild the smaller layers, unless a model needs earlier rows as context (rolling windows), which makes incremental harder
 
 ## Next
-- Turn on branch protection so a pull request must pass the dbt build check before merging
 - Update the GitHub action versions (Node.js warning)
 - More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
 - Keep the Dagster run history with DAGSTER_HOME and add a schedule
