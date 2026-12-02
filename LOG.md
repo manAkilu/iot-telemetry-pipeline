@@ -196,6 +196,7 @@ Limits:
 - The asset list can show stale status for a moment after a run. Reload the page before assuming something failed
 - When pip reports a dependency clash, read which packages disagree. Check that both tools still work after the fix, and pin the versions in a file
 - A row count alone does not prove a file was rewritten. Check the timestamp too
+- Setting DAGSTER_HOME keeps the run history. A run was still listed after stopping and restarting Dagster
 
 ## (CI)
 - CI runs the project on a clean machine, so a green check shows it works from scratch and not only on my Mac
@@ -217,7 +218,7 @@ Limits:
 ## Next
 - Update the GitHub action versions (Node.js warning)
 - More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
-- Keep the Dagster run history with DAGSTER_HOME and add a schedule
+- Add a schedule to the Dagster job
 - Tidy the README, then start applying (end of Week 8)
 - BigQuery and Dataform (Week 9)
 - A couple of DataLemur SQL problems each day
