@@ -218,7 +218,7 @@ Limits:
 - Update the GitHub action versions (Node.js warning)
 - More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
 - Keep the Dagster run history with DAGSTER_HOME and add a schedule
-- Clean up the repo (explore.py and hello.py are scratch files), tidy the README, then start applying (end of Week 8)
+- Tidy the README, then start applying (end of Week 8)
 - BigQuery and Dataform (Week 9)
 - A couple of DataLemur SQL problems each day
 - Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)
