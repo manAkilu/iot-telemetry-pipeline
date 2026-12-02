@@ -106,7 +106,7 @@ The `accepted_values` test on the bronze `sensor_id` fails, and dbt skips every 
 
 ## Dagster pipeline
 
-`dagster_pipeline.py` puts the whole project in one Dagster asset graph: the simulator (`raw_readings`) feeds the dbt project, so the graph runs from raw data to the gold tables. The dbt models and seed become Dagster assets, and the 17 dbt tests become asset checks.
+`dagster_pipeline.py` puts the whole project in one Dagster asset graph: the simulator (`raw_readings`) feeds the dbt project, so the graph runs from raw data to the gold tables. The dbt models and seed become Dagster assets, and the 19 dbt tests become asset checks.
 
 ```
 dagster dev -f dagster_pipeline.py

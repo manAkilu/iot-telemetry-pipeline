@@ -199,6 +199,7 @@ Limits:
 - When pip reports a dependency clash, read which packages disagree. Check that both tools still work after the fix, and pin the versions in a file
 - A row count alone does not prove a file was rewritten. Check the timestamp too
 - Setting DAGSTER_HOME keeps the run history. A run was still listed after stopping and restarting Dagster
+- dbt singular tests also show up in Dagster as asset checks, so the check count matches the dbt test count
 
 ## (CI)
 - CI runs the project on a clean machine, so a green check shows it works from scratch and not only on my Mac
