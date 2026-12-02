@@ -1,6 +1,19 @@
 # IoT Telemetry Pipeline
 
-A data engineering project that generates messy simulated IoT sensor data, cleans it, finds sensor faults and measures how well the fault detection works.
+An end-to-end data engineering project built around simulated IoT sensor data. A simulator produces messy daily CSV files, a medallion pipeline (bronze, silver, gold) cleans them and detects sensor faults, and the result is a star schema ready for analysis. The same pipeline is built three ways (pandas, Databricks SQL and dbt on DuckDB), and the three versions give matching numbers.
+
+**Stack:** Python and pandas, Docker, Databricks SQL, dbt (DuckDB), Dagster, GitHub Actions.
+
+## How the data flows
+
+```
+simulator (daily CSV files)
+  -> bronze: raw rows exactly as they arrived (loaded incrementally, each file once)
+  -> silver: duplicates removed, gaps filled, spikes detected and replaced
+  -> gold: hourly summary and a star schema (fact_readings, dim_sensor, dim_time)
+```
+
+Quality is checked with 17 dbt tests, which run on every pull request in GitHub Actions. A failing test on the bronze layer stops the bad rows before silver and gold are built. Dagster shows the whole flow as one asset graph.
 
 ## What it does
 
