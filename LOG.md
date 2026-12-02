@@ -216,7 +216,6 @@ Limits:
 - Make the big raw layer incremental and rebuild the smaller layers, unless a model needs earlier rows as context (rolling windows), which makes incremental harder
 
 ## Next
-- Update the GitHub action versions (Node.js warning)
 - More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
 - Add a schedule to the Dagster job
 - Tidy the README, then start applying (end of Week 8)
