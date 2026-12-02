@@ -2,7 +2,22 @@ version: 2
 
 models:
   - name: bronze_readings
-    description: "Raw sensor readings exactly as they arrived, including duplicates and missing values."
+    description: "Raw sensor readings exactly as they arrived, including duplicates and missing values. Incremental: each daily file is loaded once."
+    columns:
+      - name: sensor_id
+        description: "Must be one of the known sensors."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C']
+      - name: reading_time
+        tests:
+          - not_null
+      - name: source_file
+        description: "The raw file each row came from."
+        tests:
+          - not_null
 
   - name: silver_readings
     description: "Duplicates removed: one row per sensor and time, keeping the real value over a missing one."
@@ -33,6 +48,10 @@ models:
       - name: sensor_id
         tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sensor')
+                field: sensor_id
       - name: reading_hour
         tests:
           - not_null
