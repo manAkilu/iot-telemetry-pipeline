@@ -188,6 +188,8 @@ Limits:
 - An incremental model keeps its data between runs, so a demo with a bad file needs --full-refresh. Otherwise the bad rows stay in the table
 - Only the checks I write are tested. The bad row also reached the gold table, where nothing checked it
 - Pasting comment lines into the zsh terminal gives harmless "command not found: #" errors
+- A singular test is a SQL query that returns the bad rows, and it passes when it returns nothing
+- Test each new check with its own broken file, one problem at a time, so a failure points at the right test
 
 ## (Dagster)
 - An asset is a thing the pipeline produces. Dagster shows the assets as a graph, runs them on demand and keeps a run history
@@ -216,7 +218,7 @@ Limits:
 - Make the big raw layer incremental and rebuild the smaller layers, unless a model needs earlier rows as context (rolling windows), which makes incremental harder
 
 ## Next
-- More checks: a test that gold sensors exist in dim_sensor, freshness and anomaly checks, and testing the raw data before building
+- More checks: freshness (is the newest file recent enough)
 - Add a schedule to the Dagster job
 - Tidy the README, then start applying (end of Week 8)
 - BigQuery and Dataform (Week 9)
