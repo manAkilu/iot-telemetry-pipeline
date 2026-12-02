@@ -13,7 +13,7 @@ simulator (daily CSV files)
   -> gold: hourly summary and a star schema (fact_readings, dim_sensor, dim_time)
 ```
 
-Quality is checked with 17 dbt tests, which run on every pull request in GitHub Actions. A failing test on the bronze layer stops the bad rows before silver and gold are built. Dagster shows the whole flow as one asset graph.
+Quality is checked with 19 dbt tests including checks for plausible temperatures and expected file sizes, which run on every pull request in GitHub Actions. A failing test on the bronze layer stops the bad rows before silver and gold are built. Dagster shows the whole flow as one asset graph.
 
 ## What it does
 
@@ -82,7 +82,7 @@ To try it: put `raw_readings.csv` in a Databricks volume at `/Volumes/workspace/
 
 ## dbt version (DuckDB)
 
-The same pipeline is also built as dbt models on DuckDB, in `dbt_iot/`: 10 models, 1 seed (`dim_sensor`) and 17 tests. The numbers match the pandas and Databricks versions (840 rows, 16 imputed, 5 spikes replaced, 24 missing timestamps, 72 hourly rows).
+The same pipeline is also built as dbt models on DuckDB, in `dbt_iot/`: 10 models, 1 seed (`dim_sensor`) and 19 tests. The numbers match the pandas and Databricks versions (840 rows, 16 imputed, 5 spikes replaced, 24 missing timestamps, 72 hourly rows).
 
 ```
 pip install dbt-duckdb
@@ -118,7 +118,7 @@ Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (
 
 ## Continuous integration (GitHub Actions)
 
-On every push to `main` and every pull request, GitHub runs `.github/workflows/dbt.yml` on a clean machine: it installs the packages, generates the raw data with the simulator and runs `dbt build` with all 17 tests. A run takes about 40 seconds.
+On every push to `main` and every pull request, GitHub runs `.github/workflows/dbt.yml` on a clean machine: it installs the packages, generates the raw data with the simulator and runs `dbt build` with all 19 tests. A run takes about 40 seconds.
 
 I checked that it catches a bad change: a pull request that removed sensor C from the `dim_sensor` seed made the `relationships` test fail and the check turned red.
 
