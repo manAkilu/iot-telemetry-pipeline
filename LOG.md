@@ -200,6 +200,9 @@ Limits:
 - A row count alone does not prove a file was rewritten. Check the timestamp too
 - Setting DAGSTER_HOME keeps the run history. A run was still listed after stopping and restarting Dagster
 - dbt singular tests also show up in Dagster as asset checks, so the check count matches the dbt test count
+- A schedule is a job plus a cron time. It stays off until it is switched on, and Dagster has to be running for it to fire
+- Preview tick result lets me test a schedule without waiting for the clock
+- When a Dagster page hangs, curl http://127.0.0.1:3000/server_info shows whether the server or the browser is stuck. Restarting fixed it once, and I never found the cause
 
 ## (CI)
 - CI runs the project on a clean machine, so a green check shows it works from scratch and not only on my Mac
@@ -220,7 +223,7 @@ Limits:
 
 ## Next
 - More checks: freshness (is the newest file recent enough)
-- Add a schedule to the Dagster job
+- Dagster daily partitions, so each scheduled run loads one new daily file
 - Tidy the README, then start applying (end of Week 8)
 - BigQuery and Dataform (Week 9)
 - A couple of DataLemur SQL problems each day
