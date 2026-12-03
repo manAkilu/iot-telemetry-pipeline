@@ -2,7 +2,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from dagster import AssetExecutionContext, AssetKey, Definitions, asset
+from dagster import (
+    AssetExecutionContext,
+    AssetKey,
+    AssetSelection,
+    Definitions,
+    ScheduleDefinition,
+    asset,
+    define_asset_job,
+)
 from dagster_dbt import DagsterDbtTranslator, DbtCliResource, DbtProject, dbt_assets
 
 ROOT = Path(__file__).parent
@@ -47,7 +55,23 @@ def iot_dbt_assets(context: AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build"], context=context).stream()
 
 
+# One job that runs the whole pipeline: simulator, then dbt build with its tests.
+daily_pipeline = define_asset_job(
+    name="daily_pipeline",
+    selection=AssetSelection.all(),
+)
+
+# Run the job every day at 06:00 Helsinki time.
+daily_schedule = ScheduleDefinition(
+    job=daily_pipeline,
+    cron_schedule="0 6 * * *",
+    execution_timezone="Europe/Helsinki",
+)
+
+
 defs = Definitions(
     assets=[raw_readings, iot_dbt_assets],
+    jobs=[daily_pipeline],
+    schedules=[daily_schedule],
     resources={"dbt": DbtCliResource(project_dir=dbt_project)},
 )

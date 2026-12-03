@@ -113,6 +113,7 @@ dagster dev -f dagster_pipeline.py
 ```
 
 Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 19 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
+**Schedule:** `daily_pipeline_schedule` runs the whole job (the simulator, then `dbt build` with all 19 checks) every day at 06:00 Helsinki time. It is switched on in the Dagster UI under Automation, and Dagster has to be running for it to fire. To test it without waiting, use Preview tick result and Launch all. **Limit:** the simulator only creates day 1, so a scheduled run repeats the same file and the incremental bronze model correctly loads nothing new. In a real setup a new file would arrive each day.
 
 **Limits:** Dagster keeps its run history in a temporary folder that is deleted when it stops, unless `DAGSTER_HOME` points to a folder: run `mkdir -p ~/dagster_home` and `export DAGSTER_HOME=~/dagster_home` before `dagster dev`, and the history survives restarts.. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
 
