@@ -2,7 +2,7 @@
 
 An end-to-end data engineering project built around simulated IoT sensor data. A simulator produces messy daily CSV files, a medallion pipeline (bronze, silver, gold) cleans them and detects sensor faults, and the result is a star schema ready for analysis. The same pipeline is built three ways (pandas, Databricks SQL and dbt on DuckDB), and the three versions give matching numbers.
 
-**Stack:** Python and pandas, Docker, Databricks SQL, dbt (DuckDB), Dagster, GitHub Actions.
+**Stack:** Python and pandas, Docker, Databricks SQL, dbt (DuckDB), Dagster, GitHub Actions, BigQuery and Dataform.
 
 ## How the data flows
 
