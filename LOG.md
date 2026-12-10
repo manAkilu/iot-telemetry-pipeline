@@ -165,6 +165,15 @@ Limits:
 - Closed the pull request without merging, deleted the branch and went back to main. Practised branches, commits and pull requests for the first time
 
 ## Lessons learned 
+## 1 to 10 Dec (incremental loading, checks, schedule, BigQuery)
+- Made the simulator able to create several daily files (--days). Day 1 stays byte-for-byte identical
+- Made the dbt bronze model incremental: each daily file is loaded once. A rerun adds nothing and a new day adds only its own rows
+- Added bronze tests, a gold-to-dim_sensor test, a temperature range test and a file size test (19 tests). Proved each one with its own broken file
+- Turned on branch protection and moved to branches and pull requests. Updated the GitHub action versions, removed scratch files and rewrote the top of the README
+- Added a Dagster daily schedule and DAGSTER_HOME for the run history
+- Created a BigQuery sandbox project, uploaded the star schema (3, 1152, 3358 and 288 rows) and checked day 1 again: 840, 16, 5 and Boiler room hour 4 average 28.9
+- Built a Dataform model (daily_sensor_summary) with three assertions and made one fail on purpose
+
 ## (Databricks)
 - Databricks median() as a window function does not accept a frame, so a rolling median needs collect_list, array_sort and the middle value
 - When a load fails on a type mismatch, check how the file is read (text versus timestamp) before changing the table
@@ -221,10 +230,19 @@ Limits:
 - Passing tests do not prove the numbers are right. 4 days should have 3456 readings, the fact table has 3358, and the 98 missing timestamps match
 - Make the big raw layer incremental and rebuild the smaller layers, unless a model needs earlier rows as context (rolling windows), which makes incremental harder
 
+## (BigQuery and Dataform)
+- Auto-detect cannot tell a header from data when every column is text. Set the header rows to skip and give the schema by hand
+- After loading data into a new system, check the same totals again (840, 16 and 5 in every version)
+- Dataform needs the location set (defaultLocation: EU), or it looks for the data in the wrong place
+- A check on a table that does not exist yet shows a compile error until the first run. Run the table first
+- Dataform keeps the failing rows of every assertion as a view in BigQuery, which is how to debug a failed check
+- A blocked pop-up window can silently stop a run from starting
+- The sandbox needs no billing. Some extra metadata features want it and fail harmlessly
+
 ## Next
 - More checks: freshness (is the newest file recent enough)
 - Dagster daily partitions, so each scheduled run loads one new daily file
 - Tidy the README, then start applying (end of Week 8)
-- BigQuery and Dataform (Week 9)
+- Load BigQuery with a script instead of uploading files by hand
 - A couple of DataLemur SQL problems each day
 - Later: close the small gaps (docker compose with a local database, Polars practice, API ingestion)
