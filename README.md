@@ -113,6 +113,7 @@ dagster dev -f dagster_pipeline.py
 ```
 
 Open `http://localhost:3000`, go to Lineage and click Materialize all. One run (about 11 seconds) runs the simulator, then `dbt build`: 12 assets and 19 checks, all passing. The package versions I used are in `requirements-orchestration.txt`.
+
 **Schedule:** `daily_pipeline_schedule` runs the whole job (the simulator, then `dbt build` with all 19 checks) every day at 06:00 Helsinki time. It is switched on in the Dagster UI under Automation, and Dagster has to be running for it to fire. To test it without waiting, use Preview tick result and Launch all. **Limit:** the simulator only creates day 1, so a scheduled run repeats the same file and the incremental bronze model correctly loads nothing new. In a real setup a new file would arrive each day.
 
 **Limits:** Dagster keeps its run history in a temporary folder that is deleted when it stops, unless `DAGSTER_HOME` points to a folder: run `mkdir -p ~/dagster_home` and `export DAGSTER_HOME=~/dagster_home` before `dagster dev`, and the history survives restarts.. The dbt part runs as one `dbt build` command, and the link between the simulator and the bronze model is declared in the code, because the bronze model reads the CSV file directly.
@@ -124,6 +125,14 @@ On every push to `main` and every pull request, GitHub runs `.github/workflows/d
 I checked that it catches a bad change: a pull request that removed sensor C from the `dim_sensor` seed made the `relationships` test fail and the check turned red.
 
 **Limits:** GitHub shows the failure but still lets a red pull request be merged, unless branch protection requires the check, which is not switched on yet. The workflow tests the dbt project only, not the Databricks SQL or the Dagster code.
+
+## BigQuery and Dataform version
+
+The star schema is also loaded into Google BigQuery (free sandbox, EU) and one model is built with Dataform. Four tables (`fact_readings`, `dim_sensor`, `dim_time` and `gold_hourly_summary`) were exported from the DuckDB database as CSV files and uploaded with a schema written by hand. The row counts match (3, 1152, 3358 and 288), and the first day gives the same totals as every other version: 840 readings, 16 imputed values and 5 spikes replaced.
+
+The Dataform code is in `dataform/`, a copy of the repository kept in Google Cloud. `daily_sensor_summary` builds one row per sensor per day from the fact table and `dim_sensor`, with three assertions: no sensor and day appears twice, the key and average columns are never empty, and no sensor has more than 288 readings in a day. I made the last one fail on purpose (limit 280) and it returned exactly the four rows that broke the rule.
+
+**Limits:** the tables were uploaded by hand from CSV files, so this part is not automated or scheduled. I believe sandbox tables are deleted after about 60 days. The Dataform runs also show a metadata warning that needs billing, which does not affect the tables or the assertions.
 
 ## Files
 
@@ -139,7 +148,8 @@ I checked that it catches a bad change: a pull request that removed sensor C fro
 - `dagster_pipeline.py` is the Dagster asset graph (simulator and dbt project)
 - `requirements-orchestration.txt` lists the package versions used for dbt and Dagster
 - `.github/workflows/dbt.yml` runs the simulator and `dbt build` on every push and pull request
+- `dataform/` is a copy of the Dataform code used in BigQuery (settings, sources and the daily summary model)
 
 ## Status
 
-Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job), the same pipeline in dbt with tests, a Dagster graph from the simulator to gold, and GitHub Actions that run the dbt tests on every pull request are finished. Next: more data quality checks and a BigQuery and Dataform version of the gold layer.
+Stage 1 (raw data to clean data), Docker packaging, the Databricks pipeline (bronze, silver, gold and a star schema, run as a job), the same pipeline in dbt with incremental loading and 19 tests, a Dagster graph with a daily schedule, GitHub Actions with branch protection, and a BigQuery and Dataform version of the gold layer are finished. Next: loading BigQuery from a script instead of by hand, and applying for roles.
