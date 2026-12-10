@@ -1,0 +1,23 @@
+config {
+  type: "table",
+  description: "One row per sensor per day: readings, average, minimum, maximum, imputed readings and spikes replaced.",
+  assertions: {
+    uniqueKey: ["sensor_id", "reading_date"],
+    nonNull: ["sensor_id", "reading_date", "avg_temperature"],
+    rowConditions: ["readings <= 288"]
+  }
+}
+
+select
+  f.sensor_id,
+  s.location,
+  date(f.reading_time) as reading_date,
+  count(*) as readings,
+  round(avg(f.temperature), 2) as avg_temperature,
+  round(min(f.temperature), 2) as min_temperature,
+  round(max(f.temperature), 2) as max_temperature,
+  countif(f.is_imputed) as imputed_readings,
+  countif(f.is_spike_replaced) as spikes_replaced
+from ${ref("fact_readings")} as f
+join ${ref("dim_sensor")} as s on f.sensor_id = s.sensor_id
+group by f.sensor_id, s.location, date(f.reading_time)
